@@ -78,6 +78,8 @@ cd daily_arxiv
 python daily_arxiv/enrich.py \
     --output ../data/${today}.jsonl || exit 1
 
+CATEGORIES="${CATEGORIES:-cs.CV}" python daily_arxiv/recover.py --history-dir "$history_root/data" --output "../data/${today}.jsonl" || exit 1
+
 if [ ! -f "../data/${today}.jsonl" ]; then
     echo "爬取失败，未生成数据文件 / Crawling failed, no data file generated"
     exit 1
