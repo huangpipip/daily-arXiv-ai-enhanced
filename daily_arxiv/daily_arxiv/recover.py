@@ -61,7 +61,13 @@ class Archive:
                 if period == "recent":
                     label = block.xpath("string(h3)").strip()
                     day = datetime.strptime(label.split(" (")[0], "%a, %d %b %Y").date()
-                    expected[day] = int(re.search(r"of (\d+) entr", label)[1])
+                    count = re.search(r"of (\d+) entr", label)
+                    if count:
+                        expected[day] = int(count[1])
+                    elif block.xpath("p[normalize-space(.)='No updates for this time period.']") and not block.xpath("dt"):
+                        expected[day] = 0
+                    else:
+                        raise ValueError(f"Missing announcement count for {category}: {label!r}")
                 for dt in block.xpath("dt"):
                     href, = dt.xpath("a[@title='Abstract']/@href")
                     paper_id = href.split("/")[-1]

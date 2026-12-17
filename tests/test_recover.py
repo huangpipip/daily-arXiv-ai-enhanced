@@ -40,6 +40,21 @@ class RecoveryTests(TestCase):
         self.assertEqual(checkpoint["cs.AI"], "2026-12-02")
         self.archive.records.assert_not_called()
 
+    def test_listing_with_explicit_quiet_day(self):
+        page = b"""<div class="paging">Total of 1 entry</div>
+        <dl id="articles"><h3>Thu, 17 Dec 2026 (showing 1 of 1 entry )</h3>
+        <dt><a title="Abstract" href="/abs/2612.12345">paper</a></dt>
+        <dd><span class="primary-subject">Physics (cond-mat.other)</span></dd></dl>
+        <dl id="articles"><h3>Wed, 16 Dec 2026</h3>
+        <p>No updates for this time period.</p></dl>"""
+        archive = Archive()
+        archive.get = Mock(return_value=page)
+        self.assertEqual(archive.listing("cond-mat.other", "recent"), {
+            date(2026, 12, 17): {"2612.12345"}, date(2026, 12, 16): set()})
+        archive.get.return_value = page.replace(b"No updates for this time period.", b"")
+        with self.assertRaisesRegex(ValueError, "Missing announcement count"):
+            archive.listing("cond-mat.other", "recent")
+
     def test_listing_rejects_partial_or_repeated_page(self):
         page = b"""<div class="paging">Total of 2 entries</div>
         <dl id="articles"><h3>Wed, 2 Dec 2026 (showing 1 of 2 entries )</h3>
